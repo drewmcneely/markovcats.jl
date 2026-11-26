@@ -83,7 +83,6 @@ contains(entry::CondEntry, name::Symbol) = name in leafnames(entry.innards)
 function conditional_dependency_graph(env::MarkovEnv{FreeMarkovCategory.Hom})::DependencyGraph{Symbol}
     nodes = [k for (k,v) in env.dict]
     conditionals = filter(k -> env[k] isa CondEntry, nodes)
-    # edges = Pair{Symbol, Symbol}[]
     dependencies(node) = filter(cond -> contains(env[node], cond), conditionals)
     dependency_pairs(node) = [node => dep for dep in dependencies(node)]
     edges = vcat([dependency_pairs(node) for node in nodes]...)

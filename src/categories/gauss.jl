@@ -23,10 +23,14 @@ state(v) = 𝓝(v, zeros(Matrix{Float64}, length(v), length(v)))
 affine(A, b) = GaussianKernel(A, b, zeros(Matrix{Float64}, length(b), length(b)))
 linear(A) = affine(A, zeros(Vector{Float64}, size(A, 1)))
 
-@instance ThMarkovCategory{GaussStateSpace, GaussianKernel} begin
+@instance ThMarkovCategoryWithConditionals{GaussStateSpace, GaussianKernel} begin
 
-    dom(f) = size(f.map, 2)
-    codom(f) = size(f.map, 1)
+    # The two lines below work, but I'm not sure they're correct.
+    # I'm trying out if GaussStateSpace works
+    # dom(f) = size(f.map, 2)
+    # codom(f) = size(f.map, 1)
+    dom(f) = GaussStateSpace(size(f.map, 2))
+    codom(f) = GaussStateSpace(size(f.map, 1))
 
     id(X) = linear(Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension))
 
@@ -70,4 +74,33 @@ linear(A) = affine(A, zeros(Vector{Float64}, size(A, 1)))
 
     delete(X) = linear( Matrix{Float64}(undef, 0, X.dimension))
 
+    function cond(A, X, Y, f)
+        na = A.dimension
+        nx = X.dimension
+        ny = Y.dimension
+
+        F = f.map
+        Fxa = F[1:nx, :]
+        Fya = F[(nx+1):end, :]
+
+        v = f.mean
+        vx = v[1:nx]
+        vy = v[(nx+1):end]
+
+        P = f.covariance
+        Pxx = P[1:nx, 1:nx]
+        Pxy = P[1:nx, (nx+1):end]
+        Pyx = Pxy'
+        Pyy = P[(nx+1):end, (nx+1):end]
+
+        new_Fxa = Fxa - Pxy*pinv(Pyy)*Fya
+        new_Fxy = Pxy * pinv(Pyy)
+        new_F = hcat(Fxa, Fxy)
+
+        new_v = vx - Pxy * pinv(Pyy) * vy
+
+        new_P = Pxx - Pxy * pinv(Pyy) * Pyx
+
+        return GaussianKernel(new_F, new_v, new_P)
+    end
 end
