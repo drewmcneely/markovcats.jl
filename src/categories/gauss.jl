@@ -27,10 +27,10 @@ linear(A) = affine(A, zeros(Vector{Float64}, size(A, 1)))
 
     # The two lines below work, but I'm not sure they're correct.
     # I'm trying out if GaussStateSpace works
-    # dom(f) = size(f.map, 2)
-    # codom(f) = size(f.map, 1)
-    dom(f) = GaussStateSpace(size(f.map, 2))
-    codom(f) = GaussStateSpace(size(f.map, 1))
+    dom(f) = size(f.map, 2)
+    codom(f) = size(f.map, 1)
+    # dom(f) = GaussStateSpace(size(f.map, 2))
+    # codom(f) = GaussStateSpace(size(f.map, 1))
 
     id(X) = linear(Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension))
 
