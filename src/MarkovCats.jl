@@ -1,14 +1,12 @@
 module MarkovCats
 using Base: show
 
-export plot
-export parse_expr, to_wiring_diagram, run_markov_program, to_homexpr_env
-export FreeMarkovCategory
+export ThMarkovcategoryWithConditionals, FreeMarkovCategory
 
-export GaussStateSpace, GaussianKernel
+export GaussStateSpace, ℝ, GaussianKernel
 export 𝓝, Gaussian, state, affine, linear
 
-export evaluate_markov_expr
+export run_markov_program
 
 include("types.jl")
 

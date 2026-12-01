@@ -4,22 +4,29 @@ struct GaussStateSpace
     dimension::Int
 end
 
+ℝ = GaussStateSpace
+
 struct GaussianKernel
     map::Matrix{Float64}
     mean::Vector{Float64}
     covariance::Matrix{Float64}
     function GaussianKernel(map, mean, covariance)
+        map = Matrix{Float64}(map)
+        mean = Vector{Float64}(mean)
+        covariance = Matrix{Float64}(covariance)
         (codom, dom) = size(map)
         @assert length(mean) == codom
         @assert size(covariance) == (codom, codom)
-        new(map, mean, covariance)
+        new(Float64.(map), Float64.(mean), Float64.(covariance))
     end
 end
 
 𝓝(μ,Σ) = GaussianKernel( Matrix{Float64}(undef, length(μ), 0), μ, Σ)
+𝓝(μ::Number, σ::Number) = 𝓝([μ], [σ;;])
 Gaussian = 𝓝
 
-state(v) = 𝓝(v, zeros(Matrix{Float64}, length(v), length(v)))
+state(v::AbstractVector) = 𝓝(v, zeros(Float64, length(v), length(v)))
+state(v::Number) = state([v])
 affine(A, b) = GaussianKernel(A, b, zeros(Float64, length(b), length(b)))
 linear(A) = affine(A, zeros(Float64, size(A, 1)))
 

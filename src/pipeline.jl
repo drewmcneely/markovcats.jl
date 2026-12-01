@@ -33,15 +33,6 @@ function run_markov_program(
     
     output_env = Dict{Symbol, HomType}()
 
-    # for (name, entry) in env
-    #     if entry isa HomEntry{WiringDiagram}
-    #         cart_exp = to_hom_expr(FreeCartesianCategory, entry.diagram)
-    #         normalized_diagram = to_wiring_diagram(cart_exp)
-    #         markov_exp = to_hom_expr(FreeMarkovCategory, normalized_diagram)
-    #         markov_result = evaluate_markov_expr(ObType, HomType, markov_exp, generators)
-    #         output_env[name] = markov_result
-    #     end
-    # end
     for (name, entry) in env.dict
         result = evaluate_markov_expr(ObType,
                                       HomType,
