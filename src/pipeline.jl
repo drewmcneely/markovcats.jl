@@ -25,21 +25,30 @@ function run_markov_program(
         ::Type{ObType},
         ::Type{HomType},
         expr::Expr,
-        generators::Dict{Symbol, HomType})::Dict{Symbol, HomType} where {ObType, HomType}
+        hom_generators::Dict{Symbol, HomType},
+        ob_generators::Dict{Symbol, ObType}
+        )::Dict{Symbol, HomType} where {ObType, HomType}
 
-    env = expr |> parse_expr |> MarkovEnv
+    env = expr |> parse_expr |> MarkovEnv{WiringDiagram} |> to_homexpr_env |> splice_conds
     
     output_env = Dict{Symbol, HomType}()
 
-    for (name, entry) in env
-        if entry isa HomEntry{WiringDiagram}
-            cart_exp = to_hom_expr(FreeCartesianCategory, entry.diagram)
-            normalized_diagram = to_wiring_diagram(cart_exp)
-            markov_exp = to_hom_expr(FreeMarkovCategory, normalized_diagram)
-            markov_result = evaluate_markov_expr(ObType, HomType, markov_exp, generators)
-            output_env[name] = markov_result
-        end
+    # for (name, entry) in env
+    #     if entry isa HomEntry{WiringDiagram}
+    #         cart_exp = to_hom_expr(FreeCartesianCategory, entry.diagram)
+    #         normalized_diagram = to_wiring_diagram(cart_exp)
+    #         markov_exp = to_hom_expr(FreeMarkovCategory, normalized_diagram)
+    #         markov_result = evaluate_markov_expr(ObType, HomType, markov_exp, generators)
+    #         output_env[name] = markov_result
+    #     end
+    # end
+    for (name, entry) in env.dict
+        result = evaluate_markov_expr(ObType,
+                                      HomType,
+                                      entry.morphism,
+                                      hom_generators,
+                                      ob_generators)
+        output_env[name] = result
     end
     return output_env
-
 end

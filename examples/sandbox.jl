@@ -1,12 +1,9 @@
 using Pkg
 Pkg.activate(joinpath(@__DIR__, ".."))
 
-# using Catlab.WiringDiagramExpressions
 using MarkovCats
-# using GATlab.SymbolicModels
-# using Debugger
-using MarkovCats:MarkovEnv, normalize_diagram, to_markov_expr
-using MarkovCats:obj_from_syms, wrap_cond, substitute_cond, leafnames, conditional_dependency_graph, topological_sort, splice_conds
+using MarkovCats:MarkovEnv
+using MarkovCats:splice_conds
 using MarkovCats.ThMarkovCategoryWithConditionals
 using MarkovCats.FreeMarkovCategory
 using Catlab.WiringDiagrams.DirectedWiringDiagrams
@@ -46,11 +43,17 @@ ob_generators = Dict( :x₀ => GaussStateSpace(2),
                       :x₂ => GaussStateSpace(2),
                       :y₂ => GaussStateSpace(1))
 
-for (name, entry) in markov_env.dict
-    result = evaluate_markov_expr(GaussStateSpace,
-                                  GaussianKernel,
-                                  entry.morphism,
-                                  hom_generators,
-                                  ob_generators)
-    println(name, ": ",  result)
-end
+# for (name, entry) in markov_env.dict
+#     result = evaluate_markov_expr(GaussStateSpace,
+#                                   GaussianKernel,
+#                                   entry.morphism,
+#                                   hom_generators,
+#                                   ob_generators)
+#     println(name, ": ",  result)
+# end
+
+results = run_markov_program(GaussStateSpace,
+                             GaussianKernel,
+                             ex,
+                             hom_generators,
+                             ob_generators)
