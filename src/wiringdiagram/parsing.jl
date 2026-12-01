@@ -44,8 +44,8 @@ function lower(expr::KernelExpr, env::MarkovEnv{WiringDiagram} = MarkovEnv{Wirin
 end
 
 function lower(expr::AssignmentExpr, env::MarkovEnv{WiringDiagram} = MarkovEnv{WiringDiagram}())::Tuple{WiringDiagram, MarkovEnv{WiringDiagram}}
-  # FIXME: This code does not check environment for the LHS, and does not update environment
-  # if the LHS has an overwrite. As written, I expect overwrites to just not happen.
+  # TODO: This code does not check environment for the LHS, and does not update environment
+  # if the LHS has an overwrite. As of now, DSL does not support variable reassignment.
 	diagram = WiringDiagram(ins(expr), outs(expr))
   rhs_box, rhs_env = lower(expr.rhs, env)
 	rhs_box_id = add_box!(diagram, rhs_box)

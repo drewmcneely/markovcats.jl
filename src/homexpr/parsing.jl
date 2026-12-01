@@ -17,7 +17,7 @@ function obj_from_syms(vars::Vector{Symbol})
     end
 end
 
-# FIXME: ugly
+# TODO: Make this less ugly?
 to_homexpr_entry(entry::HomEntry{WiringDiagram}) = HomEntry{FreeMarkovCategory.Hom}(to_markov_expr(entry.morphism))
 
 function to_homexpr_entry(entry::CondEntry{WiringDiagram})

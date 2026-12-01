@@ -54,14 +54,3 @@ for (name, entry) in markov_env.dict
                                   ob_generators)
     println(name, ": ",  result)
 end
-
-# depgraph = conditional_dependency_graph(markov_env)
-# sort = topological_sort(depgraph)
-
-# p1exp = markov_env[:p₁].morphism
-# condname = p1exp.args[2].args[1]
-# cond_exp = wrap_cond(markov_env[condname])
-
-# p1exp
-# markov_env[condname].innards
-# substitute_cond(p1exp, cond_exp, condname)
