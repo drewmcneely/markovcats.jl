@@ -8,6 +8,8 @@ export FreeMarkovCategory
 export GaussStateSpace, GaussianKernel
 export 𝓝, Gaussian, state, affine, linear
 
+export evaluate_markov_expr
+
 include("types.jl")
 
 include("parsedexpr/types.jl")
@@ -31,5 +33,7 @@ include("categories/gauss.jl")
 
 include("pipeline.jl")
 include("dsl/macros.jl")
+include("backend/types.jl")
+include("backend/parsing.jl")
 
 end # module

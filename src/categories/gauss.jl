@@ -20,8 +20,8 @@ end
 Gaussian = 𝓝
 
 state(v) = 𝓝(v, zeros(Matrix{Float64}, length(v), length(v)))
-affine(A, b) = GaussianKernel(A, b, zeros(Matrix{Float64}, length(b), length(b)))
-linear(A) = affine(A, zeros(Vector{Float64}, size(A, 1)))
+affine(A, b) = GaussianKernel(A, b, zeros(Float64, length(b), length(b)))
+linear(A) = affine(A, zeros(Float64, size(A, 1)))
 
 @instance ThMarkovCategoryWithConditionals{GaussStateSpace, GaussianKernel} begin
 
@@ -45,6 +45,7 @@ linear(A) = affine(A, zeros(Vector{Float64}, size(A, 1)))
     end
 
     munit() = GaussStateSpace(0)
+    munit(::Type{GaussStateSpace}) = GaussStateSpace(0)
 
     otimes(X::GaussStateSpace, Y::GaussStateSpace) = GaussStateSpace(X.dimension + Y.dimension)
 
@@ -54,7 +55,7 @@ linear(A) = affine(A, zeros(Vector{Float64}, size(A, 1)))
         Σf, Σg = f.covariance, g.covariance
         M = [F zeros(size(F,1), size(G,2)); zeros(size(G,1), size(F,2)) G]
         μ = vcat(μf, μg)
-        Σ = [ΣF zeros(size(ΣF,1), size(ΣG,2)); zeros(size(ΣG,1), size(ΣF,2)) ΣG]
+        Σ = [Σf zeros(size(Σf,1), size(Σg,2)); zeros(size(Σg,1), size(Σf,2)) Σg]
         GaussianKernel(M, μ, Σ)
     end
 
@@ -95,7 +96,7 @@ linear(A) = affine(A, zeros(Vector{Float64}, size(A, 1)))
 
         new_Fxa = Fxa - Pxy*pinv(Pyy)*Fya
         new_Fxy = Pxy * pinv(Pyy)
-        new_F = hcat(Fxa, Fxy)
+        new_F = hcat(new_Fxa, new_Fxy)
 
         new_v = vx - Pxy * pinv(Pyy) * vy
 

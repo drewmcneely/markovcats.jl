@@ -5,11 +5,12 @@ Pkg.activate(joinpath(@__DIR__, ".."))
 using MarkovCats
 # using GATlab.SymbolicModels
 # using Debugger
-using MarkovCats:MarkovEnv, normalize_diagram, to_markov_expr, evaluate_markov_expr
+using MarkovCats:MarkovEnv, normalize_diagram, to_markov_expr
 using MarkovCats:obj_from_syms, wrap_cond, substitute_cond, leafnames, conditional_dependency_graph, topological_sort, splice_conds
 using MarkovCats.ThMarkovCategoryWithConditionals
 using MarkovCats.FreeMarkovCategory
 using Catlab.WiringDiagrams.DirectedWiringDiagrams
+using MarkovCats:evaluate_markov_expr
 
 ex = :(begin
             pbar₁( x₁ )       = ∑(x₀)( f₁(x₁|x₀) * p₀(x₀) )
@@ -27,24 +28,31 @@ markov_env = ex |> parse_expr |> MarkovEnv{WiringDiagram} |> to_homexpr_env |> s
 
 p0 = 𝓝([1, 0], [1 0; 0 1])
 f  = GaussianKernel([0 -1; 1 0], [0, 0], [0.1 0; 0 0.1])
-g  = GaussianKernel([1 0], [0], [0.2])
-meas1 = 𝓝([0.1], [0])
-meas2 = 𝓝([-1.2, [0])
+g  = GaussianKernel(Matrix{Float64}([1 0]), Vector{Float64}([0]), [0.2;;])
+meas1 = 𝓝([0.1], [0;;])
+meas2 = 𝓝([-1.2], [0;;])
 
-generators = Dict(:p₀ => p0,
-                  :f₁ => f,
-                  :g₁ => g,
-                  :f₂ => f,
-                  :g₂ => g,
-                  :meas₁ => meas1,
-                  :meas₂ => meas2)
+hom_generators = Dict(:p₀ => p0,
+                      :f₁ => f,
+                      :g₁ => g,
+                      :f₂ => f,
+                      :g₂ => g,
+                      :meas₁ => meas1,
+                      :meas₂ => meas2)
 
-for exp in markov_env.dict
+ob_generators = Dict( :x₀ => GaussStateSpace(2),
+                      :x₁ => GaussStateSpace(2),
+                      :y₁ => GaussStateSpace(1),
+                      :x₂ => GaussStateSpace(2),
+                      :y₂ => GaussStateSpace(1))
+
+for (name, entry) in markov_env.dict
     result = evaluate_markov_expr(GaussStateSpace,
                                   GaussianKernel,
-                                  exp,
-                                  generators)
-    println(result)
+                                  entry.morphism,
+                                  hom_generators,
+                                  ob_generators)
+    println(name, ": ",  result)
 end
 
 # depgraph = conditional_dependency_graph(markov_env)
