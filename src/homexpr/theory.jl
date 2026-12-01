@@ -9,11 +9,9 @@ end
 
 @theory ThMarkovCategoryWithConditionals <: ThMarkovCategory begin
     cond(A::Ob, B::Ob, X::Ob, f::(A → (B ⊗ X)))::( (A ⊗ X) → B )
-    # FIXME: The following does not parse for some reason.
     # This is the defining relationship between f and cond f
-    # Δ(A)⋅(id(A)⊗f)⋅(id(A) ⊗ ◊(B) ⊗ Δ(X))⋅(cond(A,B,X,f)⊗id(X)) == f
+    Δ(A)⋅(id(A)⊗f)⋅(id(A) ⊗ ◊(B) ⊗ Δ(X))⋅(cond(A,B,X,f)⊗id(X)) == f ⊣ [A::Ob, B::Ob, X::Ob, f::(A → B)]
 end
-
 
 """ Syntax for a free Markov category.
 
@@ -21,7 +19,7 @@ In this syntax, the pairing and projection operations are defined using
 duplication and deletion, and do not have their own syntactic elements.
 This convention could be dropped or reversed.
 """
-@symbolic_model FreeMarkovCategory{ObExpr,HomExpr} ThMarkovCategory begin
+@symbolic_model FreeMarkovCategory{ObExpr,HomExpr} ThMarkovCategoryWithConditionals begin
   otimes(A::Ob, B::Ob) = associate_unit(new(A,B), munit)
   otimes(f::Hom, g::Hom) = associate(new(f,g))
 
@@ -35,3 +33,4 @@ show_latex(io::IO, expr::HomExpr{:mcopy}; kw...) =
   show_latex_script(io, expr, "\\Delta")
 show_latex(io::IO, expr::HomExpr{:delete}; kw...) =
   show_latex_script(io, expr, "\\lozenge")
+

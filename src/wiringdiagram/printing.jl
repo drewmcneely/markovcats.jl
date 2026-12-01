@@ -20,21 +20,21 @@ function plot(d::WiringDiagram, filepath::String)
 	end
 end
 
-function Base.show(io::IO, entry::DiagramEntry)
+function Base.show(io::IO, entry::HomEntry{WiringDiagram})
     print(io,
-          "(DiagramEntry ",
-          input_ports(entry.diagram),
+          "( :: ",
+          input_ports(entry.morphism),
           " → ",
-          output_ports(entry.diagram),
+          output_ports(entry.morphism),
           " )")
 end
 
-function Base.show(io::IO, entry::CondDiagramEntry)
+function Base.show(io::IO, entry::CondEntry{WiringDiagram})
     print(io,
-          "(CondDiagramEntry ",
-          input_ports(entry.inner_diagram),
+          "( :: ",
+          input_ports(entry.innards),
           " → ",
-          output_ports(entry.inner_diagram),
+          output_ports(entry.innards),
           " / ",
           entry.cond_vars,
           " )")

@@ -1,12 +1,14 @@
 module MarkovCats
 using Base: show
 
-export plot
-export parse_expr, to_wiring_diagram, run_markov_program
-export FreeMarkovCategory
+export ThMarkovcategoryWithConditionals, FreeMarkovCategory
 
-export GaussStateSpace, GaussianKernel
+export GaussStateSpace, ℝ, GaussianKernel
 export 𝓝, Gaussian, state, affine, linear
+
+export run_markov_program
+
+include("types.jl")
 
 include("parsedexpr/types.jl")
 include("parsedexpr/printing.jl")
@@ -14,14 +16,16 @@ include("parsedexpr/constructors.jl")
 include("parsedexpr/helpers.jl")
 include("parsedexpr/parsing.jl")
 
-include("wiringdiagram/types.jl")
 include("wiringdiagram/parsing.jl")
 include("wiringdiagram/printing.jl")
 
-include("categories/theory.jl")
+include("homexpr/theory.jl")
+include("homexpr/parsing.jl")
+
 include("categories/gauss.jl")
 
 include("pipeline.jl")
-include("dsl/macros.jl")
+include("backend/types.jl")
+include("backend/parsing.jl")
 
 end # module
