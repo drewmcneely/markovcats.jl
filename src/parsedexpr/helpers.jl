@@ -108,3 +108,16 @@ end
 
 Base.nameof(expr::AssignmentExpr) = nameof(expr.lhs)
 Base.nameof(expr::KernelExpr) = expr.name
+
+names(ex::KernelExpr) = [ex.name]
+names(ex::AssignmentExpr) = vcat(names(ex.lhs), names(ex.rhs)...)
+names(ex::SumExpr) = names(ex.body)
+names(ex::ProductExpr) = vcat([names(factor) for factor in ex.factors]...)
+names(ex::BlockExpr) = vcat([names(s) for s in ex.statements]...)
+names(ex::CondExpr) = names(ex.top)
+
+function free_names(ex::BlockExpr)
+    all_names = names(ex)
+    assigned_names = [nameof(e.lhs) for e in ex.statements]
+    return unique(filter(x -> !(x in assigned_names), all_names))
+end
