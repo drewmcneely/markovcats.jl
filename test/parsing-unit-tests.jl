@@ -1,4 +1,4 @@
-using MarkovCats: KernelExpr, SumExpr, ProductExpr, AssignmentExpr, BlockExpr, CondExpr
+using MarkovCats: KernelExpr, SumExpr, ProductExpr, AssignmentExpr, BlockExpr, CondExpr, parse_expr
 
 @testset "KernelExpr Unit Tests" begin
     @test parse_expr(:( p(x)   )) == KernelExpr(:p, [:x], Symbol[])

@@ -17,6 +17,7 @@ using MarkovCats
 # map into a Gaussian normal distribution or Gaussian kernel.
 # This process of converting discrete-probability code into Gaussain computation
 # results in the Kalman filter in the case of this code here.
+
 ex = :(begin
             prior₁( x₁ )      = ∑(x₀)( f₁(x₁|x₀) * posterior₀(x₀) )
             joint₁( x₁ , y₁ ) = g₁(y₁|x₁) * prior₁( x₁ )
