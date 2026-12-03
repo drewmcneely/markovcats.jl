@@ -11,7 +11,7 @@ Base.merge(e1::MarkovEnv{T}, e2::MarkovEnv{T}, es::MarkovEnv{T}...) where {T} = 
 Base.getindex(env::MarkovEnv{T}, k::Symbol) where {T} = env.dict[k]
 Base.haskey(env::MarkovEnv{T}, k::Symbol) where {T} = haskey(env.dict, k)
 
-struct HomEntry{T} <: EnvEntry{T}
+struct KernelEntry{T} <: EnvEntry{T}
     morphism::T
 end
 
@@ -24,6 +24,15 @@ end
     output_vars::Vector{Symbol}
     cond_vars::Vector{Symbol}
 end
+
+# struct ObjectEntry{T} <: EnvEntry{T}
+# 
+# end
+
+
+#############################################
+# Dependency Graphs and Topological Sorting #
+#############################################
 
 struct DependencyGraph{T}
 	nodes::Vector{T}

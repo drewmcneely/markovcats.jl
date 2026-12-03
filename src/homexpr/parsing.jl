@@ -18,7 +18,7 @@ function obj_from_syms(vars::Vector{Symbol})
 end
 
 # TODO: Make this less ugly?
-to_homexpr_entry(entry::HomEntry{WiringDiagram}) = HomEntry{FreeMarkovCategory.Hom}(to_markov_expr(entry.morphism))
+to_homexpr_entry(entry::KernelEntry{WiringDiagram}) = KernelEntry{FreeMarkovCategory.Hom}(to_markov_expr(entry.morphism))
 
 function to_homexpr_entry(entry::CondEntry{WiringDiagram})
     boundary = to_markov_expr(entry.boundary)
@@ -69,7 +69,7 @@ function leafnames(exp::FreeMarkovCategory.Hom)::Vector{Symbol}
     end
 end
 
-contains(entry::HomEntry, name::Symbol) = name in leafnames(entry.morphism)
+contains(entry::KernelEntry, name::Symbol) = name in leafnames(entry.morphism)
 contains(entry::CondEntry, name::Symbol) = name in leafnames(entry.innards)
 
 """
@@ -119,9 +119,9 @@ function splice_conds(env::MarkovEnv{FreeMarkovCategory.Hom})::MarkovEnv{FreeMar
 
         for target in targets
             wrapped_condexp = wrap_cond(new_env[cond])
-            if new_env[target] isa HomEntry
+            if new_env[target] isa KernelEntry
                 new_exp = substitute_cond(new_env[target].morphism, wrapped_condexp, cond)
-                new_env.dict[target] = HomEntry{FreeMarkovCategory.Hom}(new_exp)
+                new_env.dict[target] = KernelEntry{FreeMarkovCategory.Hom}(new_exp)
             else
                 new_exp = substitute_cond(new_env[target].innards, wrapped_condexp, cond)
 

@@ -20,7 +20,7 @@ function plot(d::WiringDiagram, filepath::String)
 	end
 end
 
-function Base.show(io::IO, entry::HomEntry{WiringDiagram})
+function Base.show(io::IO, entry::KernelEntry{WiringDiagram})
     print(io,
           "( :: ",
           input_ports(entry.morphism),
