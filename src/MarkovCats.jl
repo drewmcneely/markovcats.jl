@@ -7,6 +7,7 @@ export GaussStateSpace, ℝ, GaussianKernel
 export 𝓝, Gaussian, state, affine, linear
 
 export run_markov_program
+export @markov
 
 include("types.jl")
 
@@ -27,5 +28,7 @@ include("categories/gauss.jl")
 include("pipeline.jl")
 include("backend/types.jl")
 include("backend/parsing.jl")
+
+include("macros.jl")
 
 end # module
