@@ -19,7 +19,17 @@ struct SymProduct <: SymExpr
     rows::Int
     cols::Int
 end
-SymProduct(a::SymExpr, b::SymExpr) = SymProduct(a, b, a.rows, b.cols)
+
+function SymProduct(a::SymExpr, b::SymExpr)
+    a isa SymZeros && return SymZeros(a.rows, b.cols)
+    b isa SymZeros && return SymZeros(a.rows, b.cols)
+    a isa SymIdentity && return b
+    b isa SymIdentity && return a
+    a isa SymHCat && b isa SymVCat && a.left.cols == b.top.rows && return a.left * b.top + a.right * b.bottom
+    a isa SymVCat && return SymVCat(a.top * b, a.bottom * b)
+    b isa SymHCat && return SymHCat(a * b.left, a * b.right)
+    SymProduct(a, b, a.rows, b.cols)
+end
 
 struct SymSum <: SymExpr
     left::SymExpr
@@ -27,7 +37,13 @@ struct SymSum <: SymExpr
     rows::Int
     cols::Int
 end
-SymSum(a::SymExpr, b::SymExpr) = SymSum(a, b, a.rows, a.cols)
+function SymSum(a::SymExpr, b::SymExpr)
+    a isa SymZeros && return b
+    b isa SymZeros && return a
+    a isa SymVCat && b isa SymVCat && return SymVCat(a.top + b.top, a.bottom + b.bottom)
+    a isa SymHCat && b isa SymHCat && return SymHCat(a.left + b.left, a.right + b.right)
+    SymSum(a, b, a.rows, a.cols)
+end
 
 struct SymDiff <: SymExpr
     left::SymExpr
@@ -42,14 +58,23 @@ struct SymTranspose <: SymExpr
     rows::Int
     cols::Int
 end
-SymTranspose(a::SymExpr) = SymTranspose(a, a.cols, a.rows)
+function SymTranspose(a::SymExpr)
+    a isa SymIdentity && return a
+    a isa SymZeros && return a
+    a isa SymVCat && return SymHCat(SymTranspose(a.top), SymTranspose(a.bottom))
+    a isa SymHCat && return SymVCat(SymTranspose(a.left), SymTranspose(a.right))
+    SymTranspose(a, a.cols, a.rows)
+end
 
 struct SymInverse <: SymExpr
     inner::SymExpr
     rows::Int
     cols::Int
 end
-SymInverse(a::SymExpr) = SymInverse(a, a.rows, a.cols)
+function SymInverse(a::SymExpr)
+    a isa SymIdentity && return a
+    SymInverse(a, a.rows, a.cols)
+end
 
 struct SymZeros <: SymExpr
     rows::Int
@@ -115,6 +140,7 @@ _parens_atom(s::SymExpr) = to_latex(s)
 
 # REPL display
 Base.show(io::IO, s::SymExpr) = print(io, to_latex(s))
+Base.show(io::IO, ::MIME"text/latex", s::SymExpr) = print(io, "\$\$ ", to_latex(s), " \$\$")
 
 # ============================================================
 # Symbolic Gaussian Kernel
@@ -130,6 +156,10 @@ struct SymbolicGaussianKernel
     covariance::SymExpr
 end
 
+Base.show(io::IO, ::MIME"text/latex", k::SymbolicGaussianKernel) =
+    print(io, "\$\$ \\mathcal{N}\\left(", to_latex(k.map), "\\cdot x + ",
+            to_latex(k.mean), ",\\;", to_latex(k.covariance), "\\right) \$\$")
+
 # ---- Convenience constructors ----
 
 sym_linear(M::SymExpr) = SymbolicGaussianKernel(M, SymZeros(size(M, 1), 1), SymZeros(size(M, 1), size(M, 1)))
@@ -142,19 +172,19 @@ sym_state(μ::SymExpr, Σ::SymExpr) = SymbolicGaussianKernel(SymZeros(size(μ, 1
 
 @instance ThMarkovCategoryWithConditionals{SymbolicGaussStateSpace, SymbolicGaussianKernel} begin
 
-    dom(f) = SymbolicGaussStateSpace(size(f.map, 2))
-    codom(f) = SymbolicGaussStateSpace(size(f.map, 1))
+    dom(f::SymbolicGaussianKernel) = SymbolicGaussStateSpace(size(f.map, 2))
+    codom(f::SymbolicGaussianKernel) = SymbolicGaussStateSpace(size(f.map, 1))
 
-    id(X) = sym_linear(SymIdentity(X.dimension))
+    id(X::SymbolicGaussStateSpace) = sym_linear(SymIdentity(X.dimension))
 
-    function compose(f, g)
+    function compose(f::SymbolicGaussianKernel, g::SymbolicGaussianKernel)
         M = g.map * f.map
         μ = g.map * f.mean + g.mean
         Σ = g.map * f.covariance * g.map' + g.covariance
         SymbolicGaussianKernel(M, μ, Σ)
     end
 
-    munit() = SymbolicGaussStateSpace(0)
+    # munit() = SymbolicGaussStateSpace(0)
     munit(::Type{SymbolicGaussStateSpace}) = SymbolicGaussStateSpace(0)
 
     otimes(X::SymbolicGaussStateSpace, Y::SymbolicGaussStateSpace) = SymbolicGaussStateSpace(X.dimension + Y.dimension)
@@ -172,7 +202,7 @@ sym_state(μ::SymExpr, Σ::SymExpr) = SymbolicGaussianKernel(SymZeros(size(μ, 1
         SymbolicGaussianKernel(M, μ, Σ)
     end
 
-    function braid(X, Y)
+    function braid(X::SymbolicGaussStateSpace, Y::SymbolicGaussStateSpace)
         nx, ny = X.dimension, Y.dimension
         M = vcat(hcat(SymZeros(ny, nx), SymIdentity(ny)),
                  hcat(SymIdentity(nx), SymZeros(nx, ny)))
@@ -213,3 +243,92 @@ sym_state(μ::SymExpr, Σ::SymExpr) = SymbolicGaussianKernel(SymZeros(size(μ, 1
         SymbolicGaussianKernel(new_F, new_v, new_P)
     end
 end
+
+otimes(a::SymbolicGaussianKernel, b::SymbolicGaussianKernel, rest::SymbolicGaussianKernel...) =
+      foldl(otimes, rest; init=otimes(a, b))
+
+otimes(a::SymbolicGaussStateSpace, b::SymbolicGaussStateSpace, rest::SymbolicGaussStateSpace...) =
+  foldl(otimes, rest; init=otimes(a, b))
+
+
+# The following are functions to generate symbolic matrices procedurally
+# for the expression-builder Pluto notebook.
+
+function allocate_symbols(kernel_names::Vector{Symbol})
+    mean_letters = [:μ, :ν, :ξ]
+    cov_letters = [:P, :Q, :R, :S]
+
+    result = Dict{Symbol, NamedTuple{(:map, :mean, :cov), Tuple{Symbol, Symbol, Symbol}}}()
+
+    for (i, name) in enumerate(kernel_names)
+        map_sym = Symbol(uppercase(string(name)))
+
+        if i <= length(mean_letters)
+            mean_sym = mean_letters[i]
+        else
+            mean_sym = Symbol("μ^{$(name)}")
+        end
+
+        if i <= length(cov_letters)
+            cov_sym = cov_letters[i]
+        else
+            cov_sym = Symbol("P^{$(name)}")
+        end
+
+        result[name] = (map=map_sym, mean=mean_sym, cov=cov_sym)
+    end
+    result
+end
+
+function sym_block_matrix(base::Symbol, row_vars, col_vars)
+  rows = map(row_vars) do r
+      entries = [SymName(Symbol("$(base)_{$(r)$(c)}"), 1, 1) for c in col_vars]
+      reduce(SymHCat, entries)
+  end
+  reduce(SymVCat, rows)
+end
+
+function sym_block_vector(base::Symbol, vars)
+  entries = [SymName(Symbol("$(base)_{$(v)}"), 1, 1) for v in vars]
+  reduce(SymVCat, entries)
+end
+
+function make_symbolic_kernel(name::Symbol, outputs, inputs, symbols)
+      syms = symbols[name]
+      n_out = length(outputs)
+      n_in = length(inputs)
+
+      if n_in == 0
+          # State: no inputs, just mean and covariance
+          mean = sym_block_vector(syms.mean, outputs)
+          cov = sym_block_matrix(syms.cov, outputs, outputs)
+          sym_state(mean, cov)
+      else
+          map = sym_block_matrix(syms.map, outputs, inputs)
+          mean = sym_block_vector(syms.mean, outputs)
+          cov = sym_block_matrix(syms.cov, outputs, outputs)
+          SymbolicGaussianKernel(map, mean, cov)
+      end
+  end
+
+function auto_generators(expr)
+      parsed = parse_expr(expr)
+
+      kernels = list_kernels(parsed)
+
+      kernel_names = [k.name for k in kernels]
+      symbols = allocate_symbols(kernel_names)
+
+      hom_generators = Dict{Symbol, SymbolicGaussianKernel}()
+      ob_generators = Dict{Symbol, SymbolicGaussStateSpace}()
+
+      for k in kernels
+          hom_generators[k.name] = make_symbolic_kernel(
+              k.name, k.outputs, k.inputs, symbols)
+          for v in vcat(k.outputs, k.inputs)
+              ob_generators[v] = SymbolicGaussStateSpace(1)
+          end
+      end
+
+      hom_generators, ob_generators
+  end

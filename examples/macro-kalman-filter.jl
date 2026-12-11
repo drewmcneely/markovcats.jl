@@ -6,6 +6,7 @@ using MarkovCats
 f_val = GaussianKernel([0 -1; 1 0], [0, 0], [0.1 0; 0 0.1])
 g_val = GaussianKernel(Matrix{Float64}([1 0]), Vector{Float64}([0]), [0.2;;])
 initial_est = 𝓝([1, 0], [1 0; 0 1])
+
 m1 = state(0.1)
 m2 = state(-1.2)
 

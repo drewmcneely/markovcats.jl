@@ -24,6 +24,7 @@ include("homexpr/theory.jl")
 include("homexpr/parsing.jl")
 
 include("categories/gauss.jl")
+include("categories/symbolic-gauss.jl")
 
 include("pipeline.jl")
 include("backend/types.jl")

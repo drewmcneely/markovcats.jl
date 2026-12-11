@@ -1,4 +1,5 @@
 using LinearAlgebra
+import Catlab.Theories: otimes
 
 struct GaussStateSpace
     dimension::Int
@@ -34,12 +35,12 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
 
     # The two lines below work, but I'm not sure they're correct.
     # I'm trying out if GaussStateSpace works
-    dom(f) = size(f.map, 2)
-    codom(f) = size(f.map, 1)
+    dom(f::GaussianKernel) = size(f.map, 2)
+    codom(f::GaussianKernel) = size(f.map, 1)
     # dom(f) = GaussStateSpace(size(f.map, 2))
     # codom(f) = GaussStateSpace(size(f.map, 1))
 
-    id(X) = linear(Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension))
+    id(X::GaussStateSpace) = linear(Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension))
 
     function compose(f, g)
         F, G = f.map, g.map
@@ -51,7 +52,7 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         GaussianKernel(M, μ, Σ)
     end
 
-    munit() = GaussStateSpace(0)
+    # munit() = GaussStateSpace(0)
     munit(::Type{GaussStateSpace}) = GaussStateSpace(0)
 
     otimes(X::GaussStateSpace, Y::GaussStateSpace) = GaussStateSpace(X.dimension + Y.dimension)
@@ -66,7 +67,7 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         GaussianKernel(M, μ, Σ)
     end
 
-    function braid(X, Y)
+    function braid(X::GaussStateSpace, Y::GaussStateSpace)
         IX = Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension)
         IY = Matrix{Float64}(LinearAlgebra.I, Y.dimension, Y.dimension)
         Z1 = zeros(Matrix{Float64}, X.dimension, Y.dimension)
@@ -112,3 +113,9 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         return GaussianKernel(new_F, new_v, new_P)
     end
 end
+
+otimes(a::GaussianKernel, b::GaussianKernel, rest::GaussianKernel...) =
+  foldl(otimes, rest; init=otimes(a, b))
+
+otimes(a::GaussStateSpace, b::GaussStateSpace, rest::GaussStateSpace...) =
+  foldl(otimes, rest; init=otimes(a, b))

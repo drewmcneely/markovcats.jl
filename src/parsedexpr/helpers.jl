@@ -121,3 +121,11 @@ function free_names(ex::BlockExpr)
     assigned_names = [nameof(e.lhs) for e in ex.statements]
     return unique(filter(x -> !(x in assigned_names), all_names))
 end
+
+list_kernels(ex::KernelExpr) = [ex]
+list_kernels(ex::AssignmentExpr) = vcat(list_kernels(ex.rhs)...)
+list_kernels(ex::SumExpr) = list_kernels(ex.body)
+list_kernels(ex::ProductExpr) = vcat([list_kernels(factor) for factor in ex.factors]...)
+list_kernels(ex::BlockExpr) = vcat([list_kernels(s) for s in ex.statements]...)
+list_kernels(ex::CondExpr) = list_kernels(ex.top)
+
