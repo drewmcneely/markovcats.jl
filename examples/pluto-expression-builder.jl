@@ -45,10 +45,13 @@ and any combination of sums and products.
 
 # ╔═╡ 305282b6-fa69-47c9-8d3d-691452a091fd
 # expr = :(            ↓ TYPE HERE!!!!! ↓               );
-expr   = :( sum(x)( p(x) * f(y|x)  ) * g(a,b,c|x,y) );
+expr   = :( sum(x,y)( g(z|y) * f(y|x) * p(x) ) );
 
 # ╔═╡ 94d14bf4-df57-4ddf-a0d4-e944ba05253f
 wd = expr |> parse_expr |> lower |> first |> normalize_diagram ;
+
+# ╔═╡ f8c42e1f-1112-40ce-a91f-fd889e7f132c
+
 
 # ╔═╡ e14a258e-e50d-441a-89e4-b30feec5ea8f
 wiring_diagram = wd |> ( d -> to_composejl(FreeCartesianCategory, d))
@@ -122,8 +125,9 @@ wdenv = bexpr |> parse_expr |> MarkovEnv{WiringDiagram};
 # ╟─61a2c1f6-d614-4a8f-81ed-8b228b8a6111
 # ╠═305282b6-fa69-47c9-8d3d-691452a091fd
 # ╠═94d14bf4-df57-4ddf-a0d4-e944ba05253f
-# ╠═e14a258e-e50d-441a-89e4-b30feec5ea8f
-# ╠═2fa85939-fc79-444f-b34d-2ff6ff7b1ae6
+# ╟─f8c42e1f-1112-40ce-a91f-fd889e7f132c
+# ╟─e14a258e-e50d-441a-89e4-b30feec5ea8f
+# ╟─2fa85939-fc79-444f-b34d-2ff6ff7b1ae6
 # ╟─1925e4d8-70e6-4827-9642-d91a4cc5b882
 # ╟─77626068-6668-4b35-a137-cd2ed161a4a6
 # ╟─a4a0e5af-e1b0-473c-9520-0a8edb5d771d
