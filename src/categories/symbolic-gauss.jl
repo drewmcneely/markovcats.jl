@@ -209,15 +209,15 @@ sym_state(μ::SymExpr, Σ::SymExpr) = SymbolicGaussianKernel(SymZeros(size(μ, 1
         sym_linear(M)
     end
 
-    function mcopy(X)
+    function mcopy(X::SymbolicGaussStateSpace)
         n = X.dimension
         M = vcat(SymIdentity(n), SymIdentity(n))
         sym_linear(M)
     end
 
-    delete(X) = sym_linear(SymZeros(0, X.dimension))
+    delete(X::SymbolicGaussStateSpace) = sym_linear(SymZeros(0, X.dimension))
 
-    function cond(A, X, Y, f)
+    function cond(A::SymbolicGaussStateSpace, X::SymbolicGaussStateSpace, Y::SymbolicGaussStateSpace, f::SymbolicGaussianKernel)
         na, nx, ny = A.dimension, X.dimension, Y.dimension
 
         # Projection matrices replace array slicing

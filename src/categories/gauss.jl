@@ -42,7 +42,7 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
 
     id(X::GaussStateSpace) = linear(Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension))
 
-    function compose(f, g)
+    function compose(f::GaussianKernel, g::GaussianKernel)
         F, G = f.map, g.map
         μf, μg = f.mean, g.mean
         Σf, Σg = f.covariance, g.covariance
@@ -75,15 +75,15 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         linear([Z1 IX; IY Z2])
     end
 
-    function mcopy(X)
+    function mcopy(X::GaussStateSpace)
         n = X.dimension
         IX = Matrix{Float64}(LinearAlgebra.I, n, n)
         linear(vcat(IX, IX))
     end
 
-    delete(X) = linear( Matrix{Float64}(undef, 0, X.dimension))
+    delete(X::GaussStateSpace) = linear( Matrix{Float64}(undef, 0, X.dimension))
 
-    function cond(A, X, Y, f)
+    function cond(A::GaussStateSpace, X::GaussStateSpace, Y::GaussStateSpace, f::GaussianKernel)
         na = A.dimension
         nx = X.dimension
         ny = Y.dimension
