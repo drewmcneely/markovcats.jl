@@ -1,3 +1,4 @@
+include("kalman-filter.jl")
 smootheds = Array{GaussianKernel}([posteriors[end]])
 
 for k in reverse(1:length(zs))

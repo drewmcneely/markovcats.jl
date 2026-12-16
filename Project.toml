@@ -4,12 +4,16 @@ version = "0.1.0"
 
 [deps]
 Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
+Convex = "f65535da-76fb-5f13-bab9-19810c17039a"
 GATlab = "f0ffcf3b-d13a-433e-917c-cc44ccf5ead2"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+SCS = "c946c3f1-0d1f-5ce8-9dea-7daa1f7e2d13"
 StructEquality = "6ec83bb0-ed9f-11e9-3b4c-2b04cb4e219c"
 
 [compat]
 Catlab = "0.17.3"
+Convex = "0.16.7"
 GATlab = "0.2.2"
 LinearAlgebra = "1.12.0"
+SCS = "2.7.1"
 StructEquality = "2.1.0"
