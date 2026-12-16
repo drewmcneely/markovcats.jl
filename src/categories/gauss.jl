@@ -1,4 +1,5 @@
 using LinearAlgebra
+import Catlab.Theories: otimes
 
 struct GaussStateSpace
     dimension::Int
@@ -34,14 +35,14 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
 
     # The two lines below work, but I'm not sure they're correct.
     # I'm trying out if GaussStateSpace works
-    dom(f) = size(f.map, 2)
-    codom(f) = size(f.map, 1)
+    dom(f::GaussianKernel) = size(f.map, 2)
+    codom(f::GaussianKernel) = size(f.map, 1)
     # dom(f) = GaussStateSpace(size(f.map, 2))
     # codom(f) = GaussStateSpace(size(f.map, 1))
 
-    id(X) = linear(Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension))
+    id(X::GaussStateSpace) = linear(Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension))
 
-    function compose(f, g)
+    function compose(f::GaussianKernel, g::GaussianKernel)
         F, G = f.map, g.map
         μf, μg = f.mean, g.mean
         Σf, Σg = f.covariance, g.covariance
@@ -51,7 +52,7 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         GaussianKernel(M, μ, Σ)
     end
 
-    munit() = GaussStateSpace(0)
+    # munit() = GaussStateSpace(0)
     munit(::Type{GaussStateSpace}) = GaussStateSpace(0)
 
     otimes(X::GaussStateSpace, Y::GaussStateSpace) = GaussStateSpace(X.dimension + Y.dimension)
@@ -66,7 +67,7 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         GaussianKernel(M, μ, Σ)
     end
 
-    function braid(X, Y)
+    function braid(X::GaussStateSpace, Y::GaussStateSpace)
         IX = Matrix{Float64}(LinearAlgebra.I, X.dimension, X.dimension)
         IY = Matrix{Float64}(LinearAlgebra.I, Y.dimension, Y.dimension)
         Z1 = zeros(Matrix{Float64}, X.dimension, Y.dimension)
@@ -74,15 +75,15 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         linear([Z1 IX; IY Z2])
     end
 
-    function mcopy(X)
+    function mcopy(X::GaussStateSpace)
         n = X.dimension
         IX = Matrix{Float64}(LinearAlgebra.I, n, n)
         linear(vcat(IX, IX))
     end
 
-    delete(X) = linear( Matrix{Float64}(undef, 0, X.dimension))
+    delete(X::GaussStateSpace) = linear( Matrix{Float64}(undef, 0, X.dimension))
 
-    function cond(A, X, Y, f)
+    function cond(A::GaussStateSpace, X::GaussStateSpace, Y::GaussStateSpace, f::GaussianKernel)
         na = A.dimension
         nx = X.dimension
         ny = Y.dimension
@@ -112,3 +113,9 @@ linear(A) = affine(A, zeros(Float64, size(A, 1)))
         return GaussianKernel(new_F, new_v, new_P)
     end
 end
+
+otimes(a::GaussianKernel, b::GaussianKernel, rest::GaussianKernel...) =
+  foldl(otimes, rest; init=otimes(a, b))
+
+otimes(a::GaussStateSpace, b::GaussStateSpace, rest::GaussStateSpace...) =
+  foldl(otimes, rest; init=otimes(a, b))

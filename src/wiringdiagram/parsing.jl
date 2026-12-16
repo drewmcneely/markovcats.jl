@@ -67,7 +67,7 @@ function lower(expr::AssignmentExpr, env::MarkovEnv{WiringDiagram} = MarkovEnv{W
 		add_wire!(diagram, (rhs_box_id, src) => (output_id(diagram), tgt))
 	end
 
-  output_env = merge(env, MarkovEnv{WiringDiagram}( Dict(nameof(expr) => HomEntry{WiringDiagram}(diagram))), rhs_env)
+  output_env = merge(env, MarkovEnv{WiringDiagram}( Dict(nameof(expr) => KernelEntry{WiringDiagram}(diagram))), rhs_env)
   return (diagram, output_env)
 end
 
