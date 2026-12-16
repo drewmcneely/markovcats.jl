@@ -1,9 +1,6 @@
 using LinearAlgebra
 using MarkovCats
 
-println("Kalman Filter Example 10")
-println("Filtering")
-
 # Implementation of `Example 10 - rocket altitude estimation`
 # from `https://www.kalmanfilter.net/multiExamples.html`
 # 
