@@ -9,6 +9,7 @@ GATlab = "f0ffcf3b-d13a-433e-917c-cc44ccf5ead2"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 SCS = "c946c3f1-0d1f-5ce8-9dea-7daa1f7e2d13"
 StructEquality = "6ec83bb0-ed9f-11e9-3b4c-2b04cb4e219c"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [compat]
 Catlab = "0.17.3"
@@ -17,3 +18,4 @@ GATlab = "0.2.2"
 LinearAlgebra = "1.12.0"
 SCS = "2.7.1"
 StructEquality = "2.1.0"
+Test = "1.11.0"
