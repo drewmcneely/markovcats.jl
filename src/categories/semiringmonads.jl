@@ -45,6 +45,9 @@ end
 # This was given to me by Claude. I do not know how it or otimes() works.
 # I mean I can kinda see how this works, along with otimes(). But it's a doozy
 type_components(T::DataType) = T <: Tuple ? fieldtypes(T) : (T,)
+width(T::DataType) = T <: Tuple ? fieldcount(T) : 1
+to_components(x) = x isa Tuple ? x : (x,)
+from_components(T, components) = T <: Tuple ? components : components[1]
 
 struct SemiringMonadModel{R <: Semiring} end
 @instance ThMarkovCategoryWithConditionals{DataType, RKernel{R}} [model::SemiringMonadModel{R}] where {R} begin
@@ -52,7 +55,7 @@ struct SemiringMonadModel{R <: Semiring} end
     codom(::RKernel{R,D,C}) where {R,D,C} = C
 
     id(X::DataType) = RKernel{R,X,X}( (x -> η(R,x)) )
-    compose(f::RKernel{R,A,B}, g::RKernel{R,B,C}) = RKernel{R,A,C}( f.kernel |> fmap(g.kernel) |> μ )
+    compose(f::RKernel{R,A,B}, g::RKernel{R,B,C}) = RKernel{R,A,C}(a -> μ(fmap(g.kernel)(f.kernel(a))))
     munit() = Tuple{}
 
     # This is all to flatten nested tuples
@@ -62,7 +65,31 @@ struct SemiringMonadModel{R <: Semiring} end
     end
 
     function otimes(f::RKernel{R,A,B}, g::RKernel{R,X,Y}) where {A,B,X,Y}
-        
+
+        function laxator(dictf, dictg)
+            result = Dict{Any, R}()
+            for (a,p) in dictf
+                for (b,q) in dictg
+                    key = (to_components(a)..., to_components(b)...)
+                    result[key] = get(result, key, zero(R)) + p*q
+                end
+            end
+            return RDistribution(result)
+        end
+
+        function fg(ins)
+            args = to_components(ins)
+            argsf = args[1:width(A)]
+            argsg = args[width(A)+1:end]
+
+            outsf = f.kernel(from_components(A,argsf))
+            outsg = g.kernel(from_components(X,argsg))
+            return laxator(outsf.dist, outsg.dist)
+        end
+        AX = otimes(A,X)
+        BY = otimes(B,Y)
+
+        return RKernel{R, AX, BY}(fg)
     end
 
 end
