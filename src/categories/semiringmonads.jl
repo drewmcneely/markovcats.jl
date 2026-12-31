@@ -92,4 +92,25 @@ struct SemiringMonadModel{R <: Semiring} end
         return RKernel{R, AX, BY}(fg)
     end
 
+    function braid(X::DataType, Y::DataType)
+        function f(ins)
+            args = to_components(ins)
+            x = args[1:width(X)]
+            y = args[width(X)+1:end]
+            outs = (y..., x...)
+            return η(R, outs)
+        end
+        XY = otimes(X,Y)
+        YX = otimes(Y,X)
+        return RKernel{R, XY, YX}(f)
+    end
+
+    function mcopy(X::DataType)
+        function f(x)
+            xcomps = to_components(x)
+            return η(R, (xcomps...,xcomps...))
+        end
+        XX = otimes(X,X)
+        return RKernel{R, X, XX}(f)
+    end
 end
