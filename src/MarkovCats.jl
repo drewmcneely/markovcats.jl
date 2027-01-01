@@ -6,6 +6,9 @@ export ThMarkovcategoryWithConditionals, FreeMarkovCategory
 export GaussStateSpace, ℝ, GaussianKernel
 export 𝓝, Gaussian, state, affine, linear
 
+export BoolSemiring, TropSemiring, Semifield, ProbRational, ProbFloat
+export SemiringMonadModel, RKernel, RDistribution, semiringstate
+
 export AbstractManifold, EuclideanManifold
 export RiemannianStateSpace, RiemannianUKFKernel
 export riemannian_state, riemannian_kernel, riemannian_deterministic
@@ -31,6 +34,7 @@ include("homexpr/parsing.jl")
 include("categories/gauss.jl")
 include("categories/symbolic-gauss.jl")
 include("categories/riemannian-ukf.jl")
+include("categories/semiringmonads.jl")
 
 include("pipeline.jl")
 include("backend/types.jl")

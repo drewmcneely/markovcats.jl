@@ -6,6 +6,7 @@ macro markov(block)
     ob_pairs = Expr[]
     hom_pairs = Expr[]
     equation_stmts = Expr[]
+    model_expr = :nothing
 
     for stmt in stmts
         if stmt isa Expr && stmt.head == :macrocall && stmt.args[1] == Symbol("@vars")
@@ -29,6 +30,11 @@ macro markov(block)
             rhs = assignment.args[2]
             push!(hom_pairs, :($(QuoteNode(kernel_name)) => $(esc(rhs))))
 
+        elseif stmt isa Expr && stmt.head == :macrocall && stmt.args[1] == Symbol("@model")
+            model_args = filter(x -> !(x isa LineNumberNode), stmt.args[2:end])
+            @assert length(model_args) == 1 "@kernel expects a single assignment"
+            model_expr = esc(model_args[1])
+
         else
             push!(equation_stmts, stmt)
         end
@@ -45,7 +51,8 @@ macro markov(block)
             _ObType, _HomType,
             $(QuoteNode(eq_block)),
             Dict{Symbol, _HomType}(k => v for (k, v) in _hom_gens),
-            Dict{Symbol, _ObType}(k => v for (k, v) in _ob_gens)
+            Dict{Symbol, _ObType}(k => v for (k, v) in _ob_gens);
+            model=$(model_expr)
         )
         (; _result...)
     end

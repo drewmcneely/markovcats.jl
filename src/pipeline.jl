@@ -26,7 +26,8 @@ function run_markov_program(
         ::Type{HomType},
         expr::Expr,
         hom_generators::Dict{Symbol, HomType},
-        ob_generators::Dict{Symbol, ObType}
+        ob_generators::Dict{Symbol, ObType};
+        model=nothing
         )::Dict{Symbol, HomType} where {ObType, HomType}
 
     env = expr |> parse_expr |> MarkovEnv{WiringDiagram} |> to_homexpr_env |> splice_conds
@@ -38,7 +39,8 @@ function run_markov_program(
                                       HomType,
                                       entry.morphism,
                                       hom_generators,
-                                      ob_generators)
+                                      ob_generators;
+                                      model=model)
         output_env[name] = result
     end
     return output_env
