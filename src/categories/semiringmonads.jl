@@ -27,7 +27,8 @@ Base.one(::Type{Semifield{T}}) where T = Semifield(one(T))
 Base.:(==)(a::Semifield{T}, b::Semifield{T}) where T = (a.val == b.val)
 Base.show(io::IO, a::Semifield{T}) where T = show(io, a.val)
 
-ProbRational = Semifield{Rational{Int}}
+ProbRational = Semifield{Rational{BigInt}}
+ProbFloat = Semifield{Float64}
 
 struct TropSemiring <: Semiring
     val::Float64
@@ -51,6 +52,8 @@ struct RDistribution{R<:Semiring, T}
     # end
 end
 
+typed_dict(d::Dict) = Dict(k => v for (k,v) in d)
+
 """ fmap is a functorial map in the sense of Haskell
 dra stands for D_R A, being that
 fmap (f:: A -> B) :: D_R A -> D_R B
@@ -62,7 +65,7 @@ function fmap(f)
             key = f(a)
             result[key] = get(result, key, zero(typeof(p))) + p
         end
-        RDistribution(result)
+        RDistribution(typed_dict(result))
     end
 end
 
@@ -72,9 +75,13 @@ function μ(dd::RDistribution{R, RDistribution{R,T}}) where {R,T}
 end
 η(::Type{R}, x) where R<:Semiring = RDistribution(Dict(x => one(R)))
 
-struct RKernel{R<:Semiring,D,C}
+struct RKernel{R<:Semiring}
+    dom::DataType
+    codom::DataType
     kernel::Function # :: D -> RDistribution{R,C}
 end
+
+semiringstate(::Type{R}, x) where R<:Semiring = RKernel{R}(Tuple{}, typeof(x), _ -> η(R, x))
 
 # Helper function for flattening Tuple types for otimes
 # This was given to me by Claude. I do not know how it or otimes() works.
@@ -85,22 +92,37 @@ to_components(x) = x isa Tuple ? x : (x,)
 from_components(T, components) = T <: Tuple ? components : components[1]
 
 struct SemiringMonadModel{R <: Semiring} end
-@instance ThMarkovCategoryWithConditionals{DataType, RKernel{R}} [model::SemiringMonadModel{R}] where {R} begin
-    dom(::RKernel{R,D,C}) where {R,D,C} = D
-    codom(::RKernel{R,D,C}) where {R,D,C} = C
 
-    id(X::DataType) = RKernel{R,X,X}( (x -> η(R,x)) )
-    compose(f::RKernel{R,A,B}, g::RKernel{R,B,C}) = RKernel{R,A,C}(a -> μ(fmap(g.kernel)(f.kernel(a))))
+# kernel_dom(f::RKernel{R}) where {R} = f.dom
+# kernel_codom(::RKernel{R,D,C}) where {R,D,C} = C
+
+"""This is a helper function, defined outside the @instance block,
+to be called internally by the other methods within the instance block.
+GATLab does not support internal calls to other theory instance methods.
+"""
+function flat_otimes(X::DataType, Y::DataType)
+    cs = (type_components(X)..., type_components(Y)...)
+    isempty(cs) ? Tuple{} : length(cs) == 1 ? only(cs) : Tuple{cs...}
+end
+
+@instance ThMarkovCategoryWithConditionals{DataType, RKernel{R}} [model::SemiringMonadModel{R}] where {R} begin
+    dom(f::RKernel{R}) = f.dom
+    codom(f::RKernel{R}) = f.codom
+
+    id(X::DataType) = RKernel{R}( X, X, (x -> η(R,x)) )
+    compose(f::RKernel{R}, g::RKernel{R}) = begin
+        A = f.dom; C = g.codom
+        RKernel{R}(A,C, a -> μ(fmap(g.kernel)(f.kernel(a))))
+    end
     munit() = Tuple{}
 
     # This is all to flatten nested tuples
-    function otimes(X::DataType, Y::DataType)
-        cs = (type_components(X)..., type_components(Y)...)
-        isempty(cs) ? Tuple{} : length(cs) == 1 ? only(cs) : Tuple{cs...}
-    end
+    otimes(X::DataType, Y::DataType) = flat_otimes(X,Y)
 
-    function otimes(f::RKernel{R,A,B}, g::RKernel{R,X,Y}) where {A,B,X,Y}
+    function otimes(f::RKernel{R}, g::RKernel{R})
 
+        A = f.dom; B = f.codom
+        X = g.dom; Y = g.codom
         function laxator(dictf, dictg)
             result = Dict{Any, R}()
             for (a,p) in dictf
@@ -109,7 +131,7 @@ struct SemiringMonadModel{R <: Semiring} end
                     result[key] = get(result, key, zero(R)) + p*q
                 end
             end
-            return RDistribution(result)
+            return RDistribution(typed_dict(result))
         end
 
         function fg(ins)
@@ -121,10 +143,10 @@ struct SemiringMonadModel{R <: Semiring} end
             outsg = g.kernel(from_components(X,argsg))
             return laxator(outsf.dist, outsg.dist)
         end
-        AX = otimes(A,X)
-        BY = otimes(B,Y)
+        AX = flat_otimes(A,X)
+        BY = flat_otimes(B,Y)
 
-        return RKernel{R, AX, BY}(fg)
+        return RKernel{R}(AX, BY, fg)
     end
 
     function braid(X::DataType, Y::DataType)
@@ -135,9 +157,9 @@ struct SemiringMonadModel{R <: Semiring} end
             outs = (y..., x...)
             return η(R, outs)
         end
-        XY = otimes(X,Y)
-        YX = otimes(Y,X)
-        return RKernel{R, XY, YX}(f)
+        XY = flat_otimes(X,Y)
+        YX = flat_otimes(Y,X)
+        return RKernel{R}(XY, YX, f)
     end
 
     function mcopy(X::DataType)
@@ -145,18 +167,18 @@ struct SemiringMonadModel{R <: Semiring} end
             xcomps = to_components(x)
             return η(R, (xcomps...,xcomps...))
         end
-        XX = otimes(X,X)
-        return RKernel{R, X, XX}(f)
+        XX = flat_otimes(X,X)
+        return RKernel{R}(X, XX, f)
     end
 
     function delete(X::DataType)
         function f(x)
             return η(R, ())
         end
-        return RKernel{R, X, Tuple{}}(f)
+        return RKernel{R}(X, Tuple{}, f)
     end
 
-    function cond(A::DataType, B::DataType, X::DataType, f::RKernel{R}) where {R}
+    function cond(A::DataType, B::DataType, X::DataType, f::RKernel{R})
         function kernelx(ax)
             parts = to_components(ax)
             a_parts = parts[1:width(A)]
@@ -173,10 +195,10 @@ struct SemiringMonadModel{R <: Semiring} end
                     family[from_components(B, b_part)] = weight
                 end
             end
-            return RDistribution(normalize(family))
+            return RDistribution(normalize(typed_dict(family)))
         end
 
-        AX = otimes(A,X)
-        return RKernel{R, AX, B}(kernelx)
+        AX = flat_otimes(A,X)
+        return RKernel{R}(AX, B, kernelx)
     end
 end
