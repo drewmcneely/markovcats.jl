@@ -49,17 +49,18 @@ measurements = (z -> state(z)).(zs)
 for k in 1:length(zs)
 
     results = @markov begin
+
         @vars xₖ::ℝ(2)  xₖ₊₁::ℝ(2)  yₖ₊₁::ℝ(1)
 
         @kernel f(xₖ₊₁ | xₖ) = dynamics_models[k]
-        @kernel former(xₖ) = posteriors[end]
+        @kernel former(xₖ)   = posteriors[end]
         @kernel g(yₖ₊₁|xₖ₊₁) = measurement_model
-        @kernel meas(yₖ₊₁) = measurements[k]
+        @kernel meas(yₖ₊₁)   = measurements[k]
 
-        prior(xₖ₊₁)      = ∑(xₖ)( f(xₖ₊₁|xₖ) * former(xₖ) )
-        joint(xₖ₊₁, yₖ₊₁)  = g(yₖ₊₁|xₖ₊₁) * prior(xₖ₊₁)
-        bayes(xₖ₊₁ | yₖ₊₁) = joint(xₖ₊₁, yₖ₊₁) / ∑(xₖ₊₁)( joint(xₖ₊₁, yₖ₊₁) )
-        posterior(xₖ₊₁)   = ∑(yₖ₊₁)( bayes(xₖ₊₁ | yₖ₊₁) * meas(yₖ₊₁) )
+        prior(xₖ₊₁)          = ∑(xₖ)( f(xₖ₊₁|xₖ) * former(xₖ) )
+        joint(xₖ₊₁, yₖ₊₁)    = g(yₖ₊₁|xₖ₊₁) * prior(xₖ₊₁)
+        bayes(xₖ₊₁ | yₖ₊₁)   = joint(xₖ₊₁, yₖ₊₁) / ∑(xₖ₊₁)( joint(xₖ₊₁, yₖ₊₁) )
+        posterior(xₖ₊₁)      = ∑(yₖ₊₁)( bayes(xₖ₊₁ | yₖ₊₁) * meas(yₖ₊₁) )
     end
 
     # Feed the posterior back as the next step's prior
