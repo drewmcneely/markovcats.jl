@@ -12,25 +12,60 @@ Base.:+(a::BoolSemiring, b::BoolSemiring) = BoolSemiring(a.val | b.val)
 Base.:*(a::BoolSemiring, b::BoolSemiring) = BoolSemiring(a.val & b.val)
 Base.zero(::Type{BoolSemiring}) = BoolSemiring(false)
 Base.one(::Type{BoolSemiring}) = BoolSemiring(true)
+Base.inv(a::BoolSemiring) = a
 Base.:(==)(a::BoolSemiring, b::BoolSemiring) = (a.val == b.val)
 Base.show(io::IO, a::BoolSemiring) = show(io, a.val)
 
-struct ProbSemiring{T<:Real} <: Semiring
+struct Semifield{T<:Real} <: Semiring
     val::T
 end
-Base.:+(a::ProbSemiring{T}, b::ProbSemiring{T}) where T = ProbSemiring(a.val + b.val)
-Base.:*(a::ProbSemiring{T}, b::ProbSemiring{T}) where T = ProbSemiring(a.val * b.val)
-Base.zero(::Type{ProbSemiring{T}}) where T = ProbSemiring(zero(T))
-Base.one(::Type{ProbSemiring{T}}) where T = ProbSemiring(one(T))
-Base.:(==)(a::ProbSemiring{T}, b::ProbSemiring{T}) where T = (a.val == b.val)
-Base.show(io::IO, a::ProbSemiring{T}) where T = show(io, a.val)
+Base.:+(a::Semifield{T}, b::Semifield{T}) where T = Semifield(a.val + b.val)
+Base.:*(a::Semifield{T}, b::Semifield{T}) where T = Semifield(a.val * b.val)
+Base.inv(a::Semifield{T}) where T = Semifield(inv(a.val))
+Base.zero(::Type{Semifield{T}}) where T = Semifield(zero(T))
+Base.one(::Type{Semifield{T}}) where T = Semifield(one(T))
+Base.:(==)(a::Semifield{T}, b::Semifield{T}) where T = (a.val == b.val)
+Base.show(io::IO, a::Semifield{T}) where T = show(io, a.val)
 
-ProbRational = ProbSemiring{Rational{Int}}
+ProbRational = Semifield{Rational{Int}}
+
+struct TropSemiring <: Semiring
+    val::Float64
+end
+Base.:+(a::TropSemiring, b::TropSemiring) = TropSemiring(min(a.val, b.val))
+Base.:*(a::TropSemiring, b::TropSemiring) = TropSemiring(a.val + b.val)
+Base.zero(::Type{TropSemiring}) = TropSemiring(Inf)
+Base.one(::Type{TropSemiring}) = TropSemiring(0.0)
+Base.inv(a::TropSemiring) = TropSemiring(-a.val)
+
+# normalize(family::Dict{Y,BoolSemiring})::Dict{Y,BoolSemiring} where {Y} = family
+semiring_sum(family::Dict{Y,R}) where {Y,R<:Semiring} = sum(values(family))
+normalize(family::Dict{Y,R}) where {Y, R<:Semiring} = Dict([y => r * inv(semiring_sum(family)) for (y,r) in family])
+# normalize(family::Dict{Y,TropSemiring})::Dict{Y,TropSemiring} where {Y} = Dict([y => r * inv(semiring_sum(family)) for (y,r) in family])
 
 struct RDistribution{R<:Semiring, T}
     dist::Dict{T,R}
+    # function RDistribution(dist)
+    #     @assert semiring_sum([v for (k,v) in dist]) == one(R)
+    #     new(dist)
+    # end
 end
-fmap(f) = dra -> RDistribution(Dict([f(a) => p for (a,p) in dra.dist]))
+
+""" fmap is a functorial map in the sense of Haskell
+dra stands for D_R A, being that
+fmap (f:: A -> B) :: D_R A -> D_R B
+"""
+function fmap(f)
+    dra -> begin
+        result = Dict()
+        for (a, p) in dra.dist
+            key = f(a)
+            result[key] = get(result, key, zero(typeof(p))) + p
+        end
+        RDistribution(result)
+    end
+end
+
 function μ(dd::RDistribution{R, RDistribution{R,T}}) where {R,T}
     weighted_dists = [Dict([val => p*q for (val, q) in d.dist]) for (d, p) in dd.dist]
     return RDistribution(mergewith(+, weighted_dists...))
@@ -112,5 +147,36 @@ struct SemiringMonadModel{R <: Semiring} end
         end
         XX = otimes(X,X)
         return RKernel{R, X, XX}(f)
+    end
+
+    function delete(X::DataType)
+        function f(x)
+            return η(R, ())
+        end
+        return RKernel{R, X, Tuple{}}(f)
+    end
+
+    function cond(A::DataType, B::DataType, X::DataType, f::RKernel{R}) where {R}
+        function kernelx(ax)
+            parts = to_components(ax)
+            a_parts = parts[1:width(A)]
+            x_parts = parts[width(A)+1:end]
+            a = from_components(A, a_parts)
+            kernel = f.kernel(a)
+
+            family = Dict()
+            for (bx, weight) in kernel.dist
+                b_part = to_components(bx)[1:width(B)]
+                x_part = to_components(bx)[width(B)+1:end]
+
+                if x_part == x_parts
+                    family[from_components(B, b_part)] = weight
+                end
+            end
+            return RDistribution(normalize(family))
+        end
+
+        AX = otimes(A,X)
+        return RKernel{R, AX, B}(kernelx)
     end
 end
